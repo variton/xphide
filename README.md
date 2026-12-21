@@ -22,7 +22,7 @@ python -m pip install -e .
 For development, install the development dependency group with uv:
 
 ```sh
-uv sync --group dev
+uv sync --locked --group dev
 ```
 
 ## Usage
@@ -120,16 +120,67 @@ custom_value = load("MY_VARIABLE")
 
 The function returns `None` when a variable is absent and an empty string when it is defined but empty. It reads the process environment and does not load `.env` files.
 
-## Development
+## Development and maintenance
 
-The source code is located in `src/xphide/`, with tests in `tests/`. After installing the development dependencies, run the test suite from the repository root:
+Run these commands from the repository root in a POSIX shell after the development setup above. The package lives in `src/xphide/` and the tests live in `tests/`.
+
+### Run tests and measure coverage
+
+The JWT tests require a nonempty `SJWTK` before Python imports the module. These commands set a test-only value for each run, leaving your shell environment unchanged.
 
 ```sh
-export SJWTK='local-test-signing-key'
-uv run pytest
+SJWTK=local-test-signing-key uv run pytest tests/
 ```
 
-The JWT tests require a nonempty `SJWTK` supplied by the calling environment before the test process starts. They fail if it is missing or empty.
+To collect coverage and list untested lines, run the suite under Coverage.py.
+
+```sh
+SJWTK=local-test-signing-key uv run coverage run --source=xphide -m pytest tests/
+uv run coverage report -m
+```
+
+### Check code quality
+
+Check formatting, lint the source and tests, and scan the package for security issues.
+
+```sh
+uv run black --check src/ tests/
+uv run ruff check src/ tests/
+uv run bandit -r src/xphide/
+```
+
+To apply formatting changes, run `uv run black src/ tests/` and review the diff.
+
+### Build the API documentation
+
+Run the docstring examples and build the Sphinx reference with warnings treated as errors.
+
+```sh
+uv run pytest --doctest-modules src/xphide/
+uv run sphinx-build -W -b html docs docs/_build/html
+```
+
+Open `docs/_build/html/index.html` in a browser to review the result.
+
+### Update dependencies
+
+After editing dependencies in `pyproject.toml`, refresh the lockfile and sync the development environment.
+
+```sh
+uv lock
+uv sync --locked --group dev
+```
+
+To upgrade a specific dependency within the project's constraints, use `uv lock --upgrade-package bcrypt` in place of `uv lock`, substituting the desired package name. Review the changes to `uv.lock` and rerun the tests.
+
+### Build distributions
+
+Check the version in `pyproject.toml` and run the tests before building the source archive and wheel in `dist/`.
+
+```sh
+uv lock --check
+uv build
+```
 
 ## License
 
